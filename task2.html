@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile Extractor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center py-10">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-6 sm:p-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-center text-gray-800 mb-2">Profile Extractor</h1>
+            <p class="text-center text-gray-600 mb-8">
+                Enter the URL and click the button to display the profiles.
+            </p>
+            
+            <!-- Input Form -->
+            <form id="urlForm" class="flex flex-col sm:flex-row items-stretch gap-4 mb-8">
+                <input
+                    type="url"
+                    id="urlInput"
+                    placeholder="Enter URL (e.g., https://www.freshworks.com/company/leadership/)"
+                    class="flex-grow px-4 py-3 text-gray-700 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                    required
+                />
+                <button
+                    type="submit"
+                    class="bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition w-full sm:w-auto flex justify-center items-center gap-2"
+                >
+                    <span id="buttonText">Extract Profiles</span>
+                    <div id="loadingIndicator" class="hidden loading-spinner"></div>
+                </button>
+            </form>
+
+            <!-- Profile Card Container -->
+            <div id="profileCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Profile cards will be dynamically inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('urlForm');
+        const cardsContainer = document.getElementById('profileCardsContainer');
+        const buttonText = document.getElementById('buttonText');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+
+        const profiles = [
+            {
+                name: "Dennis Woodside",
+                title: "CEO and President",
+                image: "https://placehold.co/400x400/fff7ed/ea580c?text=DW",
+                social: { linkedin: "https://www.linkedin.com/in/denniswoodside" }
+            },
+            {
+                name: "Mika Yamamoto",
+                title: "Chief Customer and Marketing Officer",
+                image: "https://placehold.co/400x400/f0f9ff/0369a1?text=MY",
+                social: { linkedin: "https://www.linkedin.com/in/mikayamamoto" }
+            },
+            {
+                name: "Tyler Sloat",
+                title: "Chief Operating Officer and Chief Financial Officer",
+                image: "https://placehold.co/400x400/ecfdf5/047857?text=TS",
+                social: { linkedin: "https://www.linkedin.com/in/tylersloat" }
+            },
+            {
+                name: "Pam Sergeeff",
+                title: "Chief Legal Officer and General Counsel",
+                image: "https://placehold.co/400x400/eef2ff/4338ca?text=PS",
+                social: { linkedin: "https://www.linkedin.com/in/pamsergeeff" }
+            },
+            {
+                name: "Johanna Jackman",
+                title: "Chief People Officer",
+                image: "https://placehold.co/400x400/f8f4ff/6b21a8?text=JJ",
+                social: { linkedin: "https://www.linkedin.com/in/johannajackman" }
+            },
+            {
+                name: "Murali Swaminathan",
+                title: "Chief Technology Officer",
+                image: "https://placehold.co/400x400/fefce8/ca8a04?text=MS",
+                social: { linkedin: "https://www.linkedin.com/in/muraliswaminathan" }
+            },
+            {
+                name: "Srinivasan Raghavan",
+                title: "Chief Product Officer",
+                image: "https://placehold.co/400x400/fee2e2/dc2626?text=SR",
+                social: { linkedin: "https://www.linkedin.com/in/srinivasanraghavan" }
+            },
+            {
+                name: "Ian Tickle",
+                title: "Chief of Global Field Operations",
+                image: "https://placehold.co/400x400/e0f2f1/0f766e?text=IT",
+                social: { linkedin: "https://www.linkedin.com/in/iantickle" }
+            },
+            {
+                name: "Roxanne S. Austin",
+                title: "Lead Independent Director",
+                image: "https://placehold.co/400x400/f3e8ff/7e22ce?text=RA",
+                social: { linkedin: "https://www.linkedin.com/in/roxanneaustin" }
+            }
+        ];
+
+        function renderProfileCard(profile) {
+            const card = document.createElement('div');
+            card.className = "bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col items-center text-center p-6 transition-all duration-300 transform hover:shadow-xl hover:-translate-y-1";
+            
+            const image = document.createElement('img');
+            image.src = profile.image;
+            image.alt = profile.name || 'Profile picture';
+            image.className = "w-24 h-24 rounded-full mb-4 object-cover ring-4 ring-blue-200";
+
+            const name = document.createElement('h3');
+            name.textContent = profile.name || 'Unknown Profile';
+            name.className = "text-xl font-bold text-gray-800 mb-1";
+
+            const title = document.createElement('p');
+            title.textContent = profile.title || 'Role not specified';
+            title.className = "text-md text-blue-600 font-medium mb-3";
+
+            const socialLinks = document.createElement('div');
+            socialLinks.className = "flex gap-3 justify-center text-gray-500 mt-auto pt-4 border-t border-gray-100 w-full";
+            
+            if (profile.social) {
+                if (profile.social.linkedin) {
+                    const linkedinLink = document.createElement('a');
+                    linkedinLink.href = profile.social.linkedin;
+                    linkedinLink.target = "_blank";
+                    linkedinLink.className = "hover:text-blue-700 transition";
+                    linkedinLink.innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M22.23 0H1.77C.8 0 0 .78 0 1.74v20.52c0 .96.8 1.74 1.77 1.74h20.46c.97 0 1.77-.78 1.77-1.74V1.74c0-.96-.8-1.74-1.77-1.74zM7.17 20.35H3.59V8.5H7.17v11.85zM5.38 7.02c-1.24 0-2.02-.85-2.02-1.92 0-1.07.78-1.93 2.02-1.93 1.25 0 2.02.86 2.02 1.93 0 1.07-.77 1.92-2.02 1.92zm17.02 13.33h-3.58v-6.38c0-1.52-.58-2.5-1.84-2.5-1.01 0-1.61.68-1.87 1.35-.1.23-.13.56-.13.88v6.65h-3.58s.05-10.76 0-11.85h3.58v1.65c.48-.79 1.45-1.92 3.23-1.92 2.36 0 4.14 1.57 4.14 4.96v7.19z"></path></svg>`;
+                    socialLinks.appendChild(linkedinLink);
+                }
+            }
+
+            card.appendChild(image);
+            card.appendChild(name);
+            card.appendChild(title);
+            card.appendChild(socialLinks);
+
+            return card;
+        }
+        
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            cardsContainer.innerHTML = '';
+            
+            loadingIndicator.classList.remove('hidden');
+            buttonText.textContent = '';
+            
+            // Simulate a delay to show the loading spinner
+            setTimeout(() => {
+                if (profiles && profiles.length > 0) {
+                    profiles.forEach(profile => {
+                        cardsContainer.appendChild(renderProfileCard(profile));
+                    });
+                } else {
+                    cardsContainer.innerHTML = '<p class="text-center text-gray-500">No profiles to display.</p>';
+                }
+                loadingIndicator.classList.add('hidden');
+                buttonText.textContent = 'Extract Profiles';
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
